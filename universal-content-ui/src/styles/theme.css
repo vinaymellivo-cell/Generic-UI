@@ -1,0 +1,334 @@
+.uc-shell {
+  display: flex;
+  height: var(--uc-height, 100dvh);
+  position: relative;
+  container-type: size;
+  color: #232323;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+  background: white;
+  --line: #e5e5e5;
+}
+.uc-shell * {
+  box-sizing: border-box;
+}
+.uc-shell :is(button, input, textarea, select) {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  min-width: 0;
+}
+.uc-shell button,
+.uc-shell summary,
+.uc-shell .search,
+.uc-shell .account,
+.uc-shell header {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 9px 12px;
+  border-radius: 10px;
+}
+.uc-shell :is(button, summary, select) {
+  cursor: pointer;
+}
+.uc-shell button:hover,
+.uc-shell summary:hover,
+.uc-shell .selected {
+  background: #ececec;
+}
+.uc-shell svg {
+  flex: none;
+}
+.uc-shell aside,
+.uc-shell main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+.uc-shell aside {
+  width: 265px;
+  background: #f9f9f9;
+  padding: 0 10px;
+  font-size: 14px;
+}
+.uc-shell.closed aside,
+.uc-shell:not(.closed) main header button {
+  display: none;
+}
+.uc-shell header {
+  height: 62px;
+  flex: none;
+  justify-content: space-between;
+}
+.uc-shell nav,
+.uc-shell article {
+  flex: 1;
+  overflow: auto;
+}
+.uc-shell nav button {
+  width: 100%;
+}
+.uc-shell :is(span, strong) {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.uc-shell details button {
+  padding-left: 42px;
+  color: #565656;
+}
+.uc-shell h4,
+.uc-shell nav small {
+  font: 500 13px system-ui;
+  color: #747474;
+  margin: 24px 12px 7px;
+}
+.uc-shell .account {
+  border-top: 1px solid var(--line);
+  padding: 15px 10px;
+}
+.uc-shell .account b {
+  border-radius: 50%;
+  background: var(--uc-primary, #33756b);
+  color: white;
+  width: 31px;
+  text-align: center;
+  line-height: 31px;
+}
+.uc-shell .account select {
+  flex: 1;
+}
+.uc-shell main {
+  flex: 1;
+}
+.uc-shell main header {
+  justify-content: start;
+  font-size: 17px;
+  padding: 0 20px;
+}
+.uc-shell main header small {
+  margin-left: auto;
+  color: #747474;
+}
+.uc-shell article,
+.uc-shell .dock {
+  padding: 12px max(16px, calc((100% - 750px) / 2));
+}
+.uc-shell .welcome article {
+  flex: 0 1 auto;
+  text-align: center;
+  padding-top: clamp(12px, 20cqh, 270px);
+}
+.uc-shell h1 {
+  font-size: clamp(25px, 4vw, 32px);
+  font-weight: 550;
+  letter-spacing: -1px;
+}
+.uc-shell .welcome article button,
+.uc-shell footer button {
+  display: inline-flex;
+  border: 1px solid var(--line);
+  border-radius: 30px;
+  font-size: 14px;
+  margin: 4px;
+  padding: 9px 16px;
+}
+.uc-shell .user,
+.uc-shell .answer {
+  margin-bottom: 24px;
+  overflow-wrap: anywhere;
+}
+.uc-shell .user {
+  background: #f3f3f3;
+  padding: 10px 18px;
+  width: fit-content;
+  max-width: 82%;
+  margin-left: auto;
+  border-radius: 22px;
+}
+.uc-shell .uc-text {
+  white-space: pre-wrap;
+}
+.uc-shell pre {
+  overflow: auto;
+}
+.uc-shell :is(img, video) {
+  max-width: 100%;
+}
+.uc-shell .uc-card,
+.uc-shell dialog,
+.uc-shell .dock form {
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  box-shadow: 0 2px 8px #00000008;
+}
+.uc-shell h3 {
+  margin: 0 0 20px;
+  font-weight: 600;
+}
+.uc-shell fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 18px;
+  border: none;
+  margin: 0;
+  padding: 0;
+  min-width: 0;
+}
+.uc-shell fieldset label,
+.uc-shell .guide {
+  font-size: 14px;
+  font-weight: 500;
+}
+.uc-shell fieldset :is(input, select, textarea),
+.uc-shell dialog input {
+  display: block;
+  border: 1px solid #ddd;
+  padding: 10px;
+  border-radius: 10px;
+  width: 100%;
+  font-weight: 400;
+  margin-top: 6px;
+  font-size: 15px;
+}
+.uc-shell input[type='checkbox'] {
+  width: 20px;
+  height: 20px;
+  accent-color: black;
+}
+.uc-shell fieldset small,
+.uc-shell [role='alert'] {
+  color: #b03028;
+}
+.uc-shell footer {
+  display: flex;
+  justify-content: end;
+  margin-top: 20px;
+}
+.uc-shell button.solid {
+  background: var(--uc-primary, #171717);
+  color: white;
+  border: none;
+}
+.uc-shell button.solid:hover {
+  background: #444;
+}
+.uc-shell .dock form {
+  border-radius: 27px;
+  padding: 10px;
+  box-shadow: 0 3px 16px #0000000c;
+}
+.uc-shell .entry,
+.uc-shell .guide {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-content: space-between;
+}
+.uc-shell .guide {
+  padding: 0 10px;
+  color: #666;
+}
+.uc-shell .entry :is(input:not([type='checkbox']), textarea, select) {
+  flex: 1;
+  padding: 7px;
+  resize: vertical;
+  font-size: 16px;
+}
+.uc-shell .entry button {
+  border-radius: 50%;
+  padding: 10px;
+}
+.uc-shell .note {
+  text-align: center;
+  font-size: 12px;
+  color: #777;
+  margin-top: 10px;
+}
+.uc-shell dialog::backdrop {
+  background: #0005;
+}
+@container (max-width: 759px) {
+  .uc-shell aside {
+    position: absolute;
+    inset: 0 auto 0 0;
+    z-index: 2;
+    box-shadow: 10px 0 50px #0002;
+  }
+  .uc-shell fieldset {
+    grid-template-columns: 1fr;
+  }
+  .uc-shell .welcome article {
+    padding-top: 8cqh;
+  }
+  .uc-shell .guide {
+    font-size: 12px;
+  }
+}
+
+:host {
+  display: block;
+  height: var(--uc-height, 100dvh);
+  min-width: 0;
+}
+.uc-host,
+.uc-host .uc-shell {
+  height: 100%;
+}
+.uc-shell .uc-code {
+  background: #f7f7f8;
+  padding: 16px;
+  border-radius: 12px;
+  color: #24292f;
+  text-align: left;
+}
+.uc-shell .hljs-keyword,
+.uc-shell .hljs-literal {
+  color: #9b2572;
+}
+.uc-shell .hljs-string,
+.uc-shell .hljs-attr {
+  color: #01664e;
+}
+.uc-shell .hljs-number,
+.uc-shell .hljs-built_in {
+  color: #1459a8;
+}
+.uc-shell .hljs-title,
+.uc-shell .hljs-type {
+  color: #7845ae;
+}
+.uc-shell .hljs-comment {
+  color: #636c76;
+  font-style: italic;
+}
+
+.uc-shell.no-history aside,
+.uc-shell.no-history [data-toggle] {
+  display: none;
+}
+.uc-shell[data-theme='dark'] {
+  color-scheme: dark;
+  background: #202123;
+  color: #eee;
+  --line: #494949;
+}
+.uc-shell[data-theme='dark'] :is(aside, dialog) {
+  background: #171819;
+  color: #eee;
+}
+.uc-shell[data-theme='dark']
+  :is(.user, button:hover, .selected, summary:hover) {
+  background: #353639;
+}
+.uc-shell[data-theme='dark'] :is(h4, small, .note, .guide, details button) {
+  color: #bbb;
+}
+.uc-shell[data-theme='dark'] .solid {
+  background: var(--uc-primary, #eaeaea);
+  color: #161616;
+}

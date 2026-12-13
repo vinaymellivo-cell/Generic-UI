@@ -1,0 +1,77 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universal-multimodal.dev/schemas/v1/control.schema.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "type": "string",
+      "minLength": 1,
+      "description": "Registered control name",
+      "examples": [
+        "text",
+        "email",
+        "tel",
+        "number",
+        "date",
+        "time",
+        "checkbox",
+        "select",
+        "textarea",
+        "url"
+      ]
+    },
+    "value": {
+      "type": [
+        "string",
+        "boolean",
+        "number",
+        "null"
+      ]
+    },
+    "required": {
+      "type": "boolean"
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1
+    },
+    "min": {
+      "type": "number"
+    },
+    "max": {
+      "type": "number"
+    },
+    "placeholder": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "id",
+    "label",
+    "type"
+  ],
+  "if": {
+    "properties": {
+      "type": {
+        "const": "select"
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "options"
+    ]
+  }
+}

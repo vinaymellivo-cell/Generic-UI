@@ -1,0 +1,10 @@
+node_modules/
+.checks/
+.verify/consumer/
+.verify/npm-cache/
+.verify/*.png
+releases/
+dist/
+.env
+.env.*
+*.log

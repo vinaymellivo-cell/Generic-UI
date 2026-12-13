@@ -1,0 +1,25 @@
+{
+  "name": "universal-content-ui",
+  "version": "1.0.0",
+  "description": "Standalone, reusable ChatGPT-inspired multimodal web UI library in plain HTML5, CSS3, and Vanilla JS ES6+.",
+  "type": "module",
+  "main": "./src/index.js",
+  "exports": {
+    ".": "./src/index.js",
+    "./styles": "./src/styles/theme.css",
+    "./highlight": "./plugins/highlight/index.js",
+    "./element": "./src/element.js",
+    "./rich": "./plugins/rich.js",
+    "./browser": "./dist/universal-chat.js"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "license": "MIT",
+  "files": [
+    "src",
+    "plugins",
+    "dist",
+    "README.md"
+  ]
+}

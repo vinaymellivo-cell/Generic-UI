@@ -1,0 +1,26 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://universal-multimodal.dev/schemas/v1/action.schema.json",
+  "type": "object",
+  "properties": {
+    "id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "label": {
+      "type": "string",
+      "minLength": 1
+    },
+    "type": {
+      "enum": [
+        "submit",
+        "cancel"
+      ]
+    }
+  },
+  "required": [
+    "id",
+    "label",
+    "type"
+  ]
+}

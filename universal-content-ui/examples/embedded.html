@@ -1,0 +1,86 @@
+<!doctype html>
+<html lang="en">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Embedded chat example</title>
+  <style>
+    body {
+      font: 16px system-ui;
+      margin: 3vw;
+      background: #f5f5f5;
+    }
+    universal-chat {
+      display: block;
+      max-width: 620px;
+      height: 75vh;
+      border: 1px solid #ddd;
+      border-radius: 18px;
+      overflow: hidden;
+    }
+  </style>
+  <h2>Project workspace</h2>
+  <p>Try the color picker, send #2266bb, or paste some JavaScript.</p>
+  <universal-chat app-name="Design assistant"></universal-chat>
+  <script type="module">
+    import {
+      defineUniversalChat,
+      MockApiAdapter,
+      templates,
+      escapeHtml,
+    } from '../src/index.js';
+    import { highlightPlugin } from '../plugins/highlight/index.js';
+
+    const colors = {
+      id: 'colors',
+      install({ controls, detectors, renderers }) {
+        const valid = (value) => /^#[0-9a-f]{6}$/i.test(value);
+        controls.register('color', {
+          render: (_, value) =>
+            '<input type="color" value="' + escapeHtml(value) + '">',
+          validate: (value) =>
+            valid(value) ? '' : 'Enter a six-digit hex color',
+        });
+        detectors.register({
+          id: 'hex',
+          detect: (value) =>
+            valid(value)
+              ? { type: 'swatch', category: 'other', confidence: 1 }
+              : null,
+        });
+        renderers.register('swatch', (block) => {
+          const node = document.createElement('button');
+          const color = block.payload.data;
+          node.textContent = String(color);
+          if (valid(color)) {
+            node.style.borderLeft = '24px solid ' + color;
+            node.onclick = () => {
+              node.textContent =
+                node.textContent === color ? color.toUpperCase() : color;
+            };
+          }
+          return node;
+        });
+      },
+    };
+    const widget = document.querySelector('universal-chat');
+    widget.options = {
+      plugins: [highlightPlugin(), colors],
+      apiAdapter: new MockApiAdapter({
+        ...templates,
+        palette: {
+          title: 'Pick a color',
+          fields: [
+            {
+              id: 'accent',
+              type: 'color',
+              label: 'Accent',
+              required: true,
+              value: '#2266bb',
+            },
+          ],
+        },
+      }),
+    };
+    defineUniversalChat();
+  </script>
+</html>
