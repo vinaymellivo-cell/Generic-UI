@@ -12,11 +12,23 @@ main{overflow:auto}small{display:block;color:#59636c;padding:8px 14px}
 .markdown blockquote{border-left:3px solid #168477;padding-left:12px;margin-left:0;color:#4b5563}
 .markdown table{border-collapse:collapse}.markdown td,.markdown th{border:1px solid #ddd;padding:6px 12px}
 .cm-editor{font-size:14px;max-height:360px}.cm-scroller{overflow:auto}.cm-content{min-height:160px}
+:host(.expanded) .cm-editor{max-height:75vh}
 .tabulator{border:0;background:white;font-size:14px}.tabulator .tabulator-header,.tabulator .tabulator-header .tabulator-col{background:#f5f6f7}
 .tabulator-row.tabulator-row-even{background:#fafbfc}
+:host-context(.uc-shell[data-theme='dark']){color:#eee}
+:host-context(.uc-shell[data-theme='dark']) section{background:#171819;border-color:#494949;color:#eee}
+:host-context(.uc-shell[data-theme='dark']) header{border-bottom-color:#353639}
+:host-context(.uc-shell[data-theme='dark']) small{color:#bbb}
+:host-context(.uc-shell[data-theme='dark']) button,:host-context(.uc-shell[data-theme='dark']) input,:host-context(.uc-shell[data-theme='dark']) select,:host-context(.uc-shell[data-theme='dark']) a.download{background:#2b2c2f;border-color:#494949;color:#eee}
+:host-context(.uc-shell[data-theme='dark']) button:hover,:host-context(.uc-shell[data-theme='dark']) a.download:hover{background:#353639}
+:host-context(.uc-shell[data-theme='dark']) button.save{background:#eaeaea;color:#161616}
+:host-context(.uc-shell[data-theme='dark']) .markdown pre,:host-context(.uc-shell[data-theme='dark']) .markdown code{background:#2b2c2f;color:#eee}
+:host-context(.uc-shell[data-theme='dark']) .cm-editor,:host-context(.uc-shell[data-theme='dark']) .cm-gutters{background:#1e1f22;color:#eee}
+:host-context(.uc-shell[data-theme='dark']) .cm-activeLine,:host-context(.uc-shell[data-theme='dark']) .cm-activeLineGutter{background:#2b2c2f}
+:host-context(.uc-shell[data-theme='dark']) .tabulator,:host-context(.uc-shell[data-theme='dark']) .tabulator-header,:host-context(.uc-shell[data-theme='dark']) .tabulator-col,:host-context(.uc-shell[data-theme='dark']) .tabulator-row{background:#171819;color:#eee;border-color:#494949}
 `;
 function plugin(type, load, mount) {
-  return () => ({
+  return (options = {}) => ({
     id: type,
     install({ renderers, detectors }) {
       if (type === 'markdown')
@@ -69,11 +81,19 @@ function plugin(type, load, mount) {
               'Could not display ' + type + '. ' + err.message;
           }
         };
-        load()
+        const loader = options?.render
+          ? () => Promise.resolve(options.engine ?? null)
+          : options?.engine
+            ? () => Promise.resolve(options.engine)
+            : load;
+        loader()
           .then(async (lib) => {
             if (abort.signal.aborted) return;
             status.textContent = '';
-            await mount({
+            const handler = options?.render
+              ? ({ body: b, data: d, ...rest }) => options.render(b, d, rest)
+              : mount;
+            await handler({
               lib,
               root,
               bar,
@@ -124,12 +144,16 @@ export const chartPlugin = plugin(
   'chart',
   () => import('./vendor/chart.js'),
   ({ lib, body, data, button, dispose, status }) => {
-    const labels = data.labels.map(String),
-      values = data.values.map(Number);
+    const hasOption = data && typeof data.option === 'object' && data.option;
+    const hasSeries = Array.isArray(data?.series) && data.series.length > 0;
+    const labels = Array.isArray(data?.labels) ? data.labels.map(String) : [];
+    const values = Array.isArray(data?.values) ? data.values.map(Number) : [];
     if (
-      !values.length ||
-      values.length !== labels.length ||
-      !values.every(Number.isFinite)
+      !hasOption &&
+      !hasSeries &&
+      (!values.length ||
+        values.length !== labels.length ||
+        !values.every(Number.isFinite))
     )
       throw Error('Expected matching labels and numeric values.');
     body.style.height = '300px';
@@ -140,40 +164,83 @@ export const chartPlugin = plugin(
       observer.disconnect();
       chart.dispose();
     });
-    const kinds = ['bar', 'line', 'pie'];
+    if (hasOption) {
+      chart.setOption(data.option, true);
+      chart.on('click', (p) => {
+        status.textContent =
+          (p.seriesName ? p.seriesName + ' · ' : '') + p.name + ' · ' + p.value;
+      });
+      status.textContent = 'Select a data point to see its value.';
+      return;
+    }
+    const kinds = hasSeries
+      ? ['bar', 'line', 'area', 'scatter']
+      : ['bar', 'line', 'area', 'pie', 'doughnut', 'scatter', 'radar', 'funnel', 'gauge'];
     const buttons = kinds.map((kind) =>
       button(kind[0].toUpperCase() + kind.slice(1), () => draw(kind)),
     );
-    function draw(type) {
+    function draw(kind) {
       buttons.forEach((b, i) => {
-        b.disabled = kinds[i] === type;
+        b.disabled = kinds[i] === kind;
       });
-      const pie = type === 'pie';
+      const pie = kind === 'pie' || kind === 'doughnut';
+      const noAxis = pie || kind === 'radar' || kind === 'funnel' || kind === 'gauge';
+      const area = kind === 'area';
+      const baseType = area ? 'line' : kind === 'doughnut' ? 'pie' : kind;
+      let optionExtra = {};
+      let series;
+      if (kind === 'radar') {
+        const max = Math.max(...values, 1) * 1.2;
+        optionExtra = { radar: { indicator: labels.map((name) => ({ name, max: Math.ceil(max) })) } };
+        series = [{ type: 'radar', data: [{ value: values, name: data.title || 'Values' }] }];
+      } else if (kind === 'gauge') {
+        series = [{ type: 'gauge', progress: { show: true }, data: [{ value: values[0] ?? 0, name: labels[0] ?? '' }] }];
+      } else if (hasSeries) {
+        series = data.series.map((s) => ({
+          name: String(s.name ?? ''),
+          type: baseType,
+          ...(area ? { areaStyle: { opacity: 0.25 }, smooth: true } : {}),
+          ...(s.stack ? { stack: s.stack } : {}),
+          barMaxWidth: 48,
+          symbolSize: 12,
+          data: (s.values ?? s.data ?? []).map(Number),
+        }));
+      } else {
+        series = [
+          {
+            type: baseType,
+            radius: kind === 'doughnut' ? ['42%', '70%'] : '66%',
+            ...(area ? { areaStyle: { opacity: 0.25 }, smooth: true } : {}),
+            barMaxWidth: 62,
+            symbolSize: 14,
+            data:
+              pie || kind === 'funnel'
+                ? values.map((value, i) => ({ name: labels[i], value }))
+                : values,
+          },
+        ];
+      }
       chart.setOption(
         {
           color: ['#087f75', '#6389cb', '#eca447', '#9162ba', '#c15964'],
-          tooltip: { trigger: pie ? 'item' : 'axis', renderMode: 'richText' },
-          grid: { left: 55, right: 25, bottom: 40, top: 30 },
-          ...(pie
-            ? { legend: { bottom: 4 } }
+          tooltip: { trigger: noAxis ? 'item' : 'axis', renderMode: 'richText' },
+          grid: { left: 55, right: 25, bottom: 40, top: 36 },
+          ...(pie || kind === 'funnel' || hasSeries ? { legend: { bottom: 4 } } : {}),
+          ...(noAxis
+            ? {}
             : {
                 xAxis: { type: 'category', data: labels },
                 yAxis: { type: 'value' },
               }),
-          series: [
-            {
-              type,
-              radius: '66%',
-              barMaxWidth: 62,
-              data: values.map((value, i) => ({ name: labels[i], value })),
-            },
-          ],
+          ...optionExtra,
+          series,
         },
         true,
       );
     }
     chart.on('click', (p) => {
-      status.textContent = p.name + ' · ' + p.value;
+      status.textContent =
+        (p.seriesName ? p.seriesName + ' · ' : '') + p.name + ' · ' + p.value;
     });
     status.textContent = 'Select a data point to see its value.';
     draw(kinds.includes(data.kind) ? data.kind : 'bar');
@@ -259,7 +326,7 @@ export const tablePlugin = plugin(
 export const editorPlugin = plugin(
   'code-editor',
   () => import('./vendor/editor.js'),
-  ({ lib, body, data, button, context, status, dispose, root }) => {
+  ({ lib, block, body, data, button, context, status, dispose, root }) => {
     const language = String(data.language || 'text');
     const grammar = new Map([
       ['javascript', lib.javascript],
@@ -285,6 +352,27 @@ export const editorPlugin = plugin(
       ],
     });
     dispose(() => editor.destroy());
+    const extMap = { javascript: '.js', python: '.py', json: '.json', sql: '.sql' };
+    let full = false;
+    const expandBtn = button('Open in pane', () => {
+      if (context.openArtifact) {
+        const code = editor.state.doc.toString();
+        const rawName = String(data.title || 'code');
+        const ext = extMap[String(data.language || '').toLowerCase()] || '.txt';
+        const filename = rawName.includes('.') ? rawName : rawName + ext;
+        context.openArtifact({
+          id: block.id,
+          type: 'code-editor',
+          mimeType: 'text/plain',
+          metadata: { filename, sizeBytes: code.length },
+          payload: { kind: 'inline', data: code },
+        });
+        return;
+      }
+      full = !full;
+      body.getRootNode().host.classList.toggle('expanded', full);
+      expandBtn.textContent = full ? 'Collapse' : 'Open in pane';
+    });
     button('Copy', async () => {
       try {
         await navigator.clipboard.writeText(editor.state.doc.toString());

@@ -89,6 +89,56 @@ Use explicit block types for backend responses. Tables and editors invoke perfor
 
 The browser bundles and their notices are in plugins/vendor. Serve this folder including pdf.worker.js and table.css alongside rich.js. From the workspace root use `npm ci --prefix .verify` and `node .verify/build-plugins.cjs` to rebuild them. Use `node .verify/sample.cjs` to regenerate the PDF and `node .verify/rich.cjs` to run the Edge checks against the running demo.
 
+## Library API & Configuration
+
+### Import paths
+- `universal-content-ui` — `UniversalChatUI`, `RendererRegistry`, `ApiAdapter`, `MockApiAdapter`, `CallbackAdapter`, `RestAdapter`, `CoreIntegrationAdapter`, `ControlRegistry`, `defineUniversalChat`
+- `universal-content-ui/styles` — `theme.css` (loaded automatically when mounted; import manually only if bundling CSS)
+- `universal-content-ui/rich` — `richPlugins()`, `markdownPlugin()`, `chartPlugin({ engine, render })`, `tablePlugin()`, `pdfPlugin()`, `editorPlugin()`
+  - `chartPlugin()` uses the bundled ECharts engine by default; pass `chartPlugin({ engine: echarts })` to use your own ECharts build, or `chartPlugin({ render: (container, data, { dispose }) => ... })` to use Chart.js, D3, Plotly, etc. inside the built-in card.
+- `universal-content-ui/highlight` — `highlightPlugin()`
+- `universal-content-ui/browser` — browser entry that auto-registers `<universal-chat>`
+
+### Constructor options (`new UniversalChatUI(options)`)
+```js
+const chat = new UniversalChatUI({
+  container: '#app',              // CSS selector or DOM element
+  appName: 'Universal Chat',      // Header & sidebar title
+  theme: { mode: 'light', primaryColor: '#17675d' }, // or 'light' | 'dark'
+  height: '600px',                // Optional CSS height (defaults to 100dvh)
+  plugins: [...richPlugins(), highlightPlugin()],
+  coreSdk: null,                  // Optional universal-content-core SDK for mixed-text parsing
+  features: {
+    projects: true,               // Sidebar project folders
+    chatHistory: true,            // Sidebar & chat history
+    attachments: true,            // '+' file upload button & right-side Files/Artifact pane
+    adaptiveComposer: false,      // Set true to replace composer with active form-field control
+  },
+  // Choose one backend integration:
+  // 1) omit all to use in-memory MockApiAdapter
+  // 2) onSendMessage / onAction callbacks (CallbackAdapter)
+  // 3) api: { baseUrl: '/api/chat', headers: {} } (RestAdapter)
+  // 4) apiAdapter: new MyCustomAdapter() (subclass of ApiAdapter)
+});
+await chat.mount();
+```
+
+### Custom `ApiAdapter` methods
+Extend `ApiAdapter` (`src/adapters/ApiAdapter.js`) for full backend persistence:
+- **Required**: `getCurrentUser()`, `listProjects()`, `createProject(name)`, `listChats()`, `createChat(title, projectId)`, `getMessages(chatId)`, `sendMessage(chatId, message)`, `performAction(chatId, action)`
+- **Optional** (automatically enables UI features when implemented):
+  - `updateChat(chatId, { title, pinned, projectId })` — enables chat **Pin**, **Rename**, and **Move to folder**
+  - `deleteChat(chatId)` — enables chat **Delete**
+  - `updateProject(projectId, { name, pinned })` — enables project **Pin** and **Rename**
+  - `deleteProject(projectId)` — enables project **Delete**
+  - `truncateMessages(chatId, count)` — enables inline prompt **Edit** and reply **Regenerate**
+  - `listAccounts()`, `switchAccount(accountId)` — enables the sidebar account switcher
+
+### Built-in UI features
+- **Resizable panels**: Drag the right edge of the left sidebar or left edge of the right files/preview pane.
+- **Right-side Artifact & File Preview**: Uploaded files list in the right panel with jump-to-chat. Clicking any file opens a Claude-style right-side pane supporting inline editing for text/code/Markdown/SVG, spreadsheet-style cell editing for `.csv`/`.tsv`, and previews for images, PDFs, audio/video, and `.docx`/`.xlsx`/`.pptx`.
+- **Chat UX**: Expandable composer, voice dictation (`SpeechRecognition`), thinking indicator with **Stop** button, per-message **Copy / Regenerate / Edit / Thumbs** actions, code-block **Copy**, floating **Scroll to bottom**, chat navigation rail, and automatic **lazy loading** (latest 20 messages first, loading older messages on scroll).
+
 ## Browser distribution and callbacks
 
 # Universal Chat

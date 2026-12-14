@@ -39,6 +39,9 @@
     "required": {
       "type": "boolean"
     },
+    "isrequired": {
+      "type": "boolean"
+    },
     "options": {
       "type": "array",
       "items": {

@@ -13,9 +13,9 @@ See the [plugin guide](universal-content-ui/README.md) and [standalone widget](h
 
 ## Run the mock workspace
 
-From the repository root run `python -m http.server 8097 --bind 127.0.0.1` and open [Universal Chat](http://localhost:8097/). Serve the root so the browser can load both libraries. No install or API key is needed.
+From the repository root run `npx serve -l 8097` (or `python -m http.server 8097 --bind 127.0.0.1`) and open [Universal Chat](http://localhost:8097/). Serve the root so the browser can load both libraries. No install or API key is needed.
 
-Choose a project or create one, then choose **Employee information**. Edit fields directly or use the bottom control and press the arrow to apply each value. Choose **Type a message** to try `Change the department to Finance and salary to 50000`. Use **Submit** to save the current draft or **Cancel** to lock it without saving. Switch demo accounts at the bottom of the sidebar. Chats, projects, drafts and submissions live in memory until reload. Attachments include names and metadata only.
+Click **All formats** on the welcome screen (or type `Show all formats`) to load every supported block, form control, and editable file type in one session. Choose a project or create one, then choose **Employee information** to test inline form editing. Use **Submit** to save the current draft or **Cancel** to lock it without saving. Switch demo accounts at the bottom of the sidebar. Chats, projects, drafts and uploaded files live in browser memory until reload.
 
 ## Add a reusable form
 

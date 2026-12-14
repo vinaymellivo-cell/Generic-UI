@@ -7,6 +7,9 @@
       "type": "string",
       "minLength": 1
     },
+    "isrequired": {
+      "type": "boolean"
+    },
     "fields": {
       "type": "array",
       "items": {

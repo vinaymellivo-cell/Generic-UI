@@ -1,4 +1,5 @@
 import { escapeHtml as e } from './renderers/RendererRegistry.js';
+import { registerExtraControls } from './controls-extra.js';
 
 export const controls = new Map();
 for (const type of [
@@ -37,36 +38,56 @@ controls.set(
     e(v) +
     '</textarea>',
 );
-controls.set(
-  'select',
-  (f, v) =>
-    '<select><option value="">Select…</option>' +
-    f.options
+export function searchableSelect(opts, value, placeholder = 'Search or select…') {
+  const list = opts.map((o) => String(o));
+  return (
+    '<div data-control class="uc-sdrop" data-value="' +
+    e(value ?? '') +
+    '" data-options="' +
+    e(JSON.stringify(list)) +
+    '"><input type="text" class="uc-sdrop-input" value="' +
+    e(value ?? '') +
+    '" placeholder="' +
+    e(placeholder) +
+    '" autocomplete="off" aria-label="' +
+    e(placeholder) +
+    '"><span class="uc-sdrop-arrow" aria-hidden="true">▾</span><div class="uc-sdrop-menu" hidden>' +
+    list
       .map(
         (o) =>
-          '<option ' +
-          (o === v ? 'selected' : '') +
-          ' value="' +
+          '<button type="button" data-opt="' +
           e(o) +
+          '" class="' +
+          (o === value ? 'selected' : '') +
           '">' +
           e(o) +
-          '</option>',
+          '</button>',
       )
       .join('') +
-    '</select>',
-);
+    '</div></div>'
+  );
+}
+controls.set('select', {
+  render: (f, v) =>
+    searchableSelect(f.options ?? [], v, 'Search ' + (f.label || 'options') + '…'),
+  read: (el) => el.dataset.value ?? el.querySelector('.uc-sdrop-input')?.value ?? '',
+});
+registerExtraControls(controls, searchableSelect);
 
 export function validate(f, v) {
-  if (v === false && f.type !== 'checkbox') return 'Invalid value';
+  const req = Boolean(f.isrequired ?? f.isRequired ?? f.required);
+  if (v === false && f.type !== 'checkbox' && f.type !== 'toggle-switch')
+    return 'Invalid value';
   if (v == null || String(v).trim() === '' || v === false)
-    return f.required ? 'Required' : '';
-  if (f.type === 'checkbox') return v === true ? '' : 'Check this box';
+    return req ? 'Required' : '';
+  if (f.type === 'checkbox' || f.type === 'toggle-switch')
+    return v === true ? '' : req ? 'Check this box' : '';
   if (f.type === 'number') {
     if (!['string', 'number'].includes(typeof v) || !Number.isFinite(Number(v)))
       return 'Enter a number';
     if (Number(v) < f.min) return 'Minimum ' + f.min;
     if (Number(v) > f.max) return 'Maximum ' + f.max;
-  } else if (typeof v !== 'string') return 'Enter text';
+  } else if (typeof v !== 'string' && typeof v !== 'number') return 'Enter text';
   if (f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))
     return 'Enter a valid email';
   if (f.type === 'url' && !/^https?:\/\/[^\s]+$/i.test(v))
@@ -89,8 +110,11 @@ export class ControlRegistry extends Map {
     super(controls);
   }
   register(type, definition) {
-    const spec =
+    const prev = this.get(type);
+    const prevSpec = typeof prev === 'function' ? { render: prev } : prev;
+    const raw =
       typeof definition === 'function' ? { render: definition } : definition;
+    const spec = prevSpec && !raw?.render ? { ...prevSpec, ...raw } : raw;
     if (!type || typeof spec?.render !== 'function')
       throw TypeError('Expected a control renderer');
     this.set(type, spec);
@@ -99,6 +123,9 @@ export class ControlRegistry extends Map {
   render(f, value) {
     const c = this.get(f.type);
     return typeof c === 'function' ? c(f, value) : c.render(f, value);
+  }
+  mount(f, el, value, ctx) {
+    return this.get(f.type)?.mount?.(el, f, value, ctx);
   }
   read(f, el) {
     const spec = this.get(f.type);
@@ -200,6 +227,9 @@ export class Draft {
 }
 export function renderForm(d) {
   const locked = d.status !== 'draft';
+  const formRequired = Boolean(
+    d.block.payload?.data?.isrequired ?? d.block.payload?.data?.isRequired,
+  );
   return (
     '<section class="uc-card"><h3>' +
     e(d.block.payload.data.title) +
@@ -213,7 +243,7 @@ export function renderForm(d) {
           i +
           '">' +
           e(f.label) +
-          (f.required ? ' *' : '') +
+          (f.isrequired ?? f.isRequired ?? f.required ? ' *' : '') +
           d.controls.render(f, d.values[f.id]) +
           '<small></small></label>',
       )
@@ -222,10 +252,11 @@ export function renderForm(d) {
     (locked
       ? e(d.status)
       : d.block.actions
+          .filter((a) => !(formRequired && a.type === 'cancel'))
           .map(
             (a, i) =>
               '<button data-action="' +
-              i +
+              d.block.actions.indexOf(a) +
               '" class="' +
               (a.type === 'submit' ? 'solid' : '') +
               '">' +

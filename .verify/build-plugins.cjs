@@ -10,7 +10,7 @@ const entries = {
   markdown:
     "export {marked} from 'marked';export {default as purify} from 'dompurify'",
   chart:
-    "import {use} from 'echarts/core';import {BarChart,LineChart,PieChart} from 'echarts/charts';import {GridComponent,TooltipComponent,LegendComponent} from 'echarts/components';import {CanvasRenderer} from 'echarts/renderers';use([BarChart,LineChart,PieChart,GridComponent,TooltipComponent,LegendComponent,CanvasRenderer]);export {init} from 'echarts/core'",
+    "import {use} from 'echarts/core';import {BarChart,LineChart,PieChart,ScatterChart,RadarChart,FunnelChart,GaugeChart} from 'echarts/charts';import {GridComponent,TooltipComponent,LegendComponent,RadarComponent} from 'echarts/components';import {CanvasRenderer} from 'echarts/renderers';use([BarChart,LineChart,PieChart,ScatterChart,RadarChart,FunnelChart,GaugeChart,GridComponent,TooltipComponent,LegendComponent,RadarComponent,CanvasRenderer]);export {init} from 'echarts/core'",
   table: "export {TabulatorFull as Tabulator} from 'tabulator-tables'",
   editor:
     "export {EditorView,basicSetup} from 'codemirror';export {javascript} from '@codemirror/lang-javascript';export {python} from '@codemirror/lang-python';export {json} from '@codemirror/lang-json';export {sql} from '@codemirror/lang-sql'",

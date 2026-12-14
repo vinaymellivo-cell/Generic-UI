@@ -57,21 +57,54 @@ export class CallbackAdapter extends ApiAdapter {
     return [...this.projects];
   }
   async createProject(name) {
-    const project = { name, id: uid() };
+    const project = { name, id: uid(), pinned: false };
     this.projects.push(project);
     return project;
+  }
+  async updateProject(id, patch = {}) {
+    const project = this.projects.find((p) => p.id === id);
+    if (!project) throw Error('Unknown project');
+    if (typeof patch.name === 'string' && patch.name.trim())
+      project.name = patch.name.trim();
+    if (typeof patch.pinned === 'boolean') project.pinned = patch.pinned;
+    return { ...project };
+  }
+  async deleteProject(id) {
+    const idx = this.projects.findIndex((p) => p.id === id);
+    if (idx === -1) throw Error('Unknown project');
+    this.projects.splice(idx, 1);
+    for (const c of this.chats) if (c.projectId === id) c.projectId = null;
   }
   async listChats() {
     return [...this.chats];
   }
   async createChat(title, projectId = null) {
-    const chat = { id: uid(), title, projectId };
+    const chat = { id: uid(), title, projectId, pinned: false };
     this.chats.unshift(chat);
     this.logs.set(chat.id, []);
     return chat;
   }
+  async updateChat(id, patch = {}) {
+    const chat = this.chats.find((c) => c.id === id);
+    if (!chat) throw Error('Unknown chat');
+    if (typeof patch.title === 'string' && patch.title.trim())
+      chat.title = patch.title.trim();
+    if (typeof patch.pinned === 'boolean') chat.pinned = patch.pinned;
+    if ('projectId' in patch) chat.projectId = patch.projectId ?? null;
+    return { ...chat };
+  }
+  async deleteChat(id) {
+    const idx = this.chats.findIndex((c) => c.id === id);
+    if (idx === -1) throw Error('Unknown chat');
+    this.chats.splice(idx, 1);
+    this.logs.delete(id);
+  }
   async getMessages(id) {
     return structuredClone(this.logs.get(id) ?? []);
+  }
+  async truncateMessages(id, count) {
+    const log = this.logs.get(id);
+    if (log) log.length = Math.max(0, Math.min(log.length, count));
   }
   async sendMessage(chatId, message) {
     const reply = normalize(await this.send(message, { chatId }));

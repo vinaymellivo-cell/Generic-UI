@@ -1,5 +1,5 @@
 {
-  "name": "universal-content-core",
+  "name": "@vinayyadav04091999/universal-content-core",
   "version": "1.0.0",
   "description": "Standalone SDK for representing, identifying, parsing, validating, serializing, and processing multimodal content.",
   "type": "module",
