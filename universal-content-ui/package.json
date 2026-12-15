@@ -1,6 +1,6 @@
 {
   "name": "@vinayyadav04091999/universal-content-ui",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Standalone, reusable ChatGPT-inspired multimodal web UI library in plain HTML5, CSS3, and Vanilla JS ES6+.",
   "type": "module",
   "main": "./src/index.js",

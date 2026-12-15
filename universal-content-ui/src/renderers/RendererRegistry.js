@@ -7,6 +7,19 @@ export function escapeHtml(str) {
     .replace(/'/g, '&#39;');
 }
 
+export function safeUri(uri, allowDataImage = false) {
+  const s = String(uri ?? '').trim();
+  if (!s) return '';
+  if (/^(https?:|blob:)/i.test(s)) return s;
+  if (
+    allowDataImage &&
+    /^data:image\/(?:png|jpe?g|gif|webp|svg\+xml|bmp|ico|avif)[;,]/i.test(s)
+  )
+    return s;
+  if (/^data:audio\/(?:wav|mpeg|mp3|ogg|webm)[;,]/i.test(s)) return s;
+  return '';
+}
+
 export function sanitizeHtml(html) {
   return String(html ?? '')
     .replace(/<script[\s\S]*?>[\s\S]*?<\/script>/gi, '')
@@ -78,17 +91,17 @@ export class RendererRegistry {
     this.register(
       'image',
       (b) =>
-        `<img class="uc-image" src="${escapeHtml(b.payload?.uri || b.payload?.data || '')}" alt="${escapeHtml(b.metadata?.filename || 'image')}" />`,
+        `<img class="uc-image" src="${escapeHtml(safeUri(b.payload?.uri || b.payload?.data || '', true))}" alt="${escapeHtml(b.metadata?.filename || 'image')}" />`,
     );
     this.register(
       'audio',
       (b) =>
-        `<audio class="uc-audio" controls src="${escapeHtml(b.payload?.uri || b.payload?.data || '')}"></audio>`,
+        `<audio class="uc-audio" controls src="${escapeHtml(safeUri(b.payload?.uri || b.payload?.data || ''))}"></audio>`,
     );
     this.register(
       'video',
       (b) =>
-        `<video class="uc-video" controls src="${escapeHtml(b.payload?.uri || b.payload?.data || '')}"></video>`,
+        `<video class="uc-video" controls src="${escapeHtml(safeUri(b.payload?.uri || b.payload?.data || ''))}"></video>`,
     );
     this.register(
       'pdf',

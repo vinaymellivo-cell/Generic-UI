@@ -9,6 +9,7 @@ import {
 import {
   RendererRegistry,
   escapeHtml as e,
+  safeUri,
 } from '../renderers/RendererRegistry.js';
 import { Draft, renderForm, ControlRegistry } from '../forms.js';
 import { previewOfficeFile } from '../preview.js';
@@ -1192,7 +1193,7 @@ export class UniversalChatUI {
         : null);
     const blobUrl = blobSource ? URL.createObjectURL(blobSource) : null;
     this._previewBlobUrl = blobUrl;
-    const href = blobUrl || uri || '';
+    const href = blobUrl || safeUri(uri, true) || '';
     const isText =
       mime.startsWith('text/') ||
       /json|xml|javascript|ecmascript|csv/.test(mime) ||

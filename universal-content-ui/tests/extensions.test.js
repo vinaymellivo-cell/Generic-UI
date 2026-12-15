@@ -5,6 +5,7 @@ import {
   MockApiAdapter,
   RendererRegistry,
   RestAdapter,
+  safeUri,
   templates,
   validate,
 } from '../src/index.js';
@@ -120,5 +121,25 @@ describe('extensions, controls, and generic RestAdapter', () => {
     assert.match(html, /uc-file/);
     assert.match(html, /XLSX/);
     assert.match(html, /budget\.xlsx/);
+  });
+
+  it('neutralizes XSS payloads and unsafe URI schemes in rendered blocks', () => {
+    const reg = new RendererRegistry();
+    const xssHtml = reg.render({
+      type: 'html',
+      payload: { data: '<img src=x onerror=alert(1)><script>alert(2)</script>' },
+    });
+    assert.equal(xssHtml.includes('<script>'), false);
+    assert.equal(xssHtml.includes('<img'), false);
+
+    assert.equal(safeUri('javascript:alert(1)', true), '');
+    assert.equal(safeUri('data:text/html,<script>alert(1)</script>', true), '');
+    assert.equal(safeUri('https://example.com/a.png', true), 'https://example.com/a.png');
+
+    const imgHtml = reg.render({
+      type: 'image',
+      payload: { uri: 'javascript:alert(1)' },
+    });
+    assert.equal(imgHtml.includes('javascript:'), false);
   });
 });

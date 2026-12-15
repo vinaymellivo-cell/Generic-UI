@@ -146,7 +146,7 @@ export const markdownPlugin = plugin(
 
 export const chartPlugin = plugin(
   'chart',
-  () => import('./vendor/chart.js'),
+  () => Promise.resolve(null),
   ({ lib, body, data, button, dispose, status }) => {
     const hasOption = data && typeof data.option === 'object' && data.option;
     const hasSeries = Array.isArray(data?.series) && data.series.length > 0;
@@ -161,25 +161,33 @@ export const chartPlugin = plugin(
     )
       throw Error('Expected matching labels and numeric values.');
     body.style.height = '300px';
-    const chart = lib.init(body);
-    const observer = new ResizeObserver(() => chart.resize());
-    observer.observe(body);
-    dispose(() => {
-      observer.disconnect();
-      chart.dispose();
-    });
-    if (hasOption) {
-      chart.setOption(data.option, true);
-      chart.on('click', (p) => {
-        status.textContent =
-          (p.seriesName ? p.seriesName + ' · ' : '') + p.name + ' · ' + p.value;
+    if (lib?.init) {
+      const chart = lib.init(body);
+      const observer = new ResizeObserver(() => chart.resize());
+      observer.observe(body);
+      dispose(() => {
+        observer.disconnect();
+        chart.dispose();
       });
-      status.textContent = 'Select a data point to see its value.';
-      return;
+      if (hasOption) {
+        chart.setOption(data.option, true);
+        chart.on('click', (p) => {
+          status.textContent =
+            (p.seriesName ? p.seriesName + ' · ' : '') + p.name + ' · ' + p.value;
+        });
+        status.textContent = 'Select a data point to see its value.';
+        return;
+      }
     }
+    const palette = ['#087f75', '#6389cb', '#eca447', '#9162ba', '#c15964'];
+    const esc = (s) =>
+      String(s ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
     const kinds = hasSeries
-      ? ['bar', 'line', 'area', 'scatter']
-      : ['bar', 'line', 'area', 'pie', 'doughnut', 'scatter', 'radar', 'funnel', 'gauge'];
+      ? ['bar', 'line', 'area']
+      : ['bar', 'line', 'area', 'pie', 'doughnut'];
     const buttons = kinds.map((kind) =>
       button(kind[0].toUpperCase() + kind.slice(1), () => draw(kind)),
     );
@@ -187,67 +195,91 @@ export const chartPlugin = plugin(
       buttons.forEach((b, i) => {
         b.disabled = kinds[i] === kind;
       });
-      const pie = kind === 'pie' || kind === 'doughnut';
-      const noAxis = pie || kind === 'radar' || kind === 'funnel' || kind === 'gauge';
-      const area = kind === 'area';
-      const baseType = area ? 'line' : kind === 'doughnut' ? 'pie' : kind;
-      let optionExtra = {};
-      let series;
-      if (kind === 'radar') {
-        const max = Math.max(...values, 1) * 1.2;
-        optionExtra = { radar: { indicator: labels.map((name) => ({ name, max: Math.ceil(max) })) } };
-        series = [{ type: 'radar', data: [{ value: values, name: data.title || 'Values' }] }];
-      } else if (kind === 'gauge') {
-        series = [{ type: 'gauge', progress: { show: true }, data: [{ value: values[0] ?? 0, name: labels[0] ?? '' }] }];
-      } else if (hasSeries) {
-        series = data.series.map((s) => ({
-          name: String(s.name ?? ''),
-          type: baseType,
-          ...(area ? { areaStyle: { opacity: 0.25 }, smooth: true } : {}),
-          ...(s.stack ? { stack: s.stack } : {}),
-          barMaxWidth: 48,
-          symbolSize: 12,
-          data: (s.values ?? s.data ?? []).map(Number),
-        }));
-      } else {
-        series = [
+      if (lib?.init) {
+        const chart = lib.getInstanceByDom?.(body) ?? lib.init(body);
+        const pie = kind === 'pie' || kind === 'doughnut';
+        const area = kind === 'area';
+        const baseType = area ? 'line' : kind === 'doughnut' ? 'pie' : kind;
+        chart.setOption(
           {
-            type: baseType,
-            radius: kind === 'doughnut' ? ['42%', '70%'] : '66%',
-            ...(area ? { areaStyle: { opacity: 0.25 }, smooth: true } : {}),
-            barMaxWidth: 62,
-            symbolSize: 14,
-            data:
-              pie || kind === 'funnel'
-                ? values.map((value, i) => ({ name: labels[i], value }))
-                : values,
+            color: palette,
+            tooltip: { trigger: pie ? 'item' : 'axis', renderMode: 'richText' },
+            grid: { left: 55, right: 25, bottom: 40, top: 36 },
+            ...(pie || hasSeries ? { legend: { bottom: 4 } } : {}),
+            ...(pie ? {} : { xAxis: { type: 'category', data: labels }, yAxis: { type: 'value' } }),
+            series: hasSeries
+              ? data.series.map((s) => ({
+                  name: String(s.name ?? ''),
+                  type: baseType,
+                  ...(area ? { areaStyle: { opacity: 0.25 }, smooth: true } : {}),
+                  data: (s.values ?? s.data ?? []).map(Number),
+                }))
+              : [{ type: baseType, radius: kind === 'doughnut' ? ['42%', '70%'] : '66%', ...(area ? { areaStyle: { opacity: 0.25 }, smooth: true } : {}), data: values.map((value, i) => ({ name: labels[i], value })) }],
           },
-        ];
+          true,
+        );
+        return;
       }
-      chart.setOption(
-        {
-          color: ['#087f75', '#6389cb', '#eca447', '#9162ba', '#c15964'],
-          tooltip: { trigger: noAxis ? 'item' : 'axis', renderMode: 'richText' },
-          grid: { left: 55, right: 25, bottom: 40, top: 36 },
-          ...(pie || kind === 'funnel' || hasSeries ? { legend: { bottom: 4 } } : {}),
-          ...(noAxis
-            ? {}
-            : {
-                xAxis: { type: 'category', data: labels },
-                yAxis: { type: 'value' },
-              }),
-          ...optionExtra,
-          series,
-        },
-        true,
-      );
+      const W = 520, H = 260, padL = 44, padB = 34, padT = 18, padR = 16;
+      const plotW = W - padL - padR, plotH = H - padT - padB;
+      const seriesList = hasSeries
+        ? data.series.map((s) => ({ name: s.name || '', values: (s.values ?? s.data ?? []).map(Number) }))
+        : [{ name: data.title || '', values }];
+      const allVals = seriesList.flatMap((s) => s.values);
+      const max = Math.max(...allVals, 1);
+      if (kind === 'pie' || kind === 'doughnut') {
+        const total = values.reduce((a, b) => a + Math.max(0, b), 0) || 1;
+        let angle = -Math.PI / 2;
+        const cx = 180, cy = 130, r = 92, ir = kind === 'doughnut' ? 46 : 0;
+        const slices = values.map((v, i) => {
+          const frac = Math.max(0, v) / total;
+          const next = angle + frac * Math.PI * 2;
+          const x1 = cx + r * Math.cos(angle), y1 = cy + r * Math.sin(angle);
+          const x2 = cx + r * Math.cos(next), y2 = cy + r * Math.sin(next);
+          const large = frac > 0.5 ? 1 : 0;
+          const d = ir
+            ? `M ${cx + ir * Math.cos(angle)} ${cy + ir * Math.sin(angle)} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} L ${cx + ir * Math.cos(next)} ${cy + ir * Math.sin(next)} A ${ir} ${ir} 0 ${large} 0 ${cx + ir * Math.cos(angle)} ${cy + ir * Math.sin(angle)} Z`
+            : `M ${cx} ${cy} L ${x1} ${y1} A ${r} ${r} 0 ${large} 1 ${x2} ${y2} Z`;
+          angle = next;
+          return `<path d="${d}" fill="${palette[i % palette.length]}" data-tip="${esc(labels[i] + ' · ' + v)}" style="cursor:pointer"/>`;
+        });
+        const legend = labels.map((l, i) => `<g transform="translate(310,${40 + i * 24})"><rect width="12" height="12" rx="3" fill="${palette[i % palette.length]}"/><text x="18" y="10" font-size="12" fill="currentColor">${esc(l)} (${values[i]})</text></g>`);
+        body.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%">${slices.join('')}${legend.join('')}</svg>`;
+      } else {
+        const step = plotW / Math.max(1, labels.length);
+        const grid = [0, 0.25, 0.5, 0.75, 1].map((t) => {
+          const y = padT + plotH * (1 - t);
+          return `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#e5e5e5"/><text x="${padL - 6}" y="${y + 4}" text-anchor="end" font-size="11" fill="#747474">${Math.round(max * t)}</text>`;
+        });
+        const xLabels = labels.map((l, i) => `<text x="${padL + step * (i + 0.5)}" y="${H - 10}" text-anchor="middle" font-size="11" fill="#747474">${esc(l)}</text>`);
+        let shapes = '';
+        if (kind === 'bar') {
+          const bw = Math.min(44, (step * 0.68) / seriesList.length);
+          shapes = seriesList.map((s, si) => s.values.map((v, i) => {
+            const h = (Math.max(0, v) / max) * plotH;
+            const x = padL + step * (i + 0.5) - (bw * seriesList.length) / 2 + si * bw;
+            const y = padT + plotH - h;
+            return `<rect x="${x}" y="${y}" width="${Math.max(4, bw - 2)}" height="${h}" rx="4" fill="${palette[si % palette.length]}" data-tip="${esc((s.name ? s.name + ' · ' : '') + labels[i] + ' · ' + v)}" style="cursor:pointer"/>`;
+          }).join('')).join('');
+        } else {
+          shapes = seriesList.map((s, si) => {
+            const pts = s.values.map((v, i) => [padL + step * (i + 0.5), padT + plotH * (1 - Math.max(0, v) / max)]);
+            const lineD = pts.map(([x, y], i) => (i ? 'L' : 'M') + x + ' ' + y).join(' ');
+            const areaD = kind === 'area' ? `${lineD} L ${pts[pts.length - 1][0]} ${padT + plotH} L ${pts[0][0]} ${padT + plotH} Z` : '';
+            const dots = pts.map(([x, y], i) => `<circle cx="${x}" cy="${y}" r="5" fill="${palette[si % palette.length]}" data-tip="${esc((s.name ? s.name + ' · ' : '') + labels[i] + ' · ' + s.values[i])}" style="cursor:pointer"/>`).join('');
+            return (areaD ? `<path d="${areaD}" fill="${palette[si % palette.length]}" fill-opacity="0.2"/>` : '') + `<path d="${lineD}" fill="none" stroke="${palette[si % palette.length]}" stroke-width="2.5"/>` + dots;
+          }).join('');
+        }
+        body.innerHTML = `<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:100%">${grid.join('')}${xLabels.join('')}${shapes}</svg>`;
+      }
+      body.querySelectorAll('[data-tip]').forEach((el) => {
+        el.onclick = () => {
+          status.textContent = el.dataset.tip;
+        };
+      });
     }
-    chart.on('click', (p) => {
-      status.textContent =
-        (p.seriesName ? p.seriesName + ' · ' : '') + p.name + ' · ' + p.value;
-    });
     status.textContent = 'Select a data point to see its value.';
-    draw(kinds.includes(data.kind) ? data.kind : 'bar');
+    draw(kinds.includes(data?.kind) ? data.kind : 'bar');
   },
 );
 
@@ -395,53 +427,19 @@ export const editorPlugin = plugin(
 
 export const pdfPlugin = plugin(
   'pdf',
-  () => import('./vendor/pdf.js'),
-  async ({ lib, block, body, bar, button, status, signal, dispose, error }) => {
+  () => Promise.resolve(null),
+  async ({ block, body, bar, status }) => {
     const url = new URL(
       block.payload.uri || block.payload.data,
       document.baseURI,
     );
     if (!['http:', 'https:', 'blob:'].includes(url.protocol))
       throw Error('Unsupported PDF URL');
-    lib.GlobalWorkerOptions.workerSrc = new URL(
-      './vendor/pdf.worker.js',
-      import.meta.url,
-    ).href;
-    const task = lib.getDocument({ url: url.href, isEvalSupported: false });
-    let page = 1,
-      zoom = 1,
-      render,
-      revision = 0;
-    dispose(() => {
-      render?.cancel();
-      task.destroy().catch(() => {});
-    });
-    const pdf = await task.promise;
-    if (signal.aborted) return;
-    const canvas = document.createElement('canvas');
-    canvas.style.display = 'block';
-    canvas.style.margin = 'auto';
-    body.style.maxHeight = '55vh';
-    body.style.background = '#eee';
-    body.append(canvas);
-    const prev = button('Previous', () => {
-      page--;
-      draw();
-    });
-    const next = button('Next', () => {
-      page++;
-      draw();
-    });
-    const minus = button('−', () => {
-      zoom -= 0.25;
-      draw();
-    });
-    const plus = button('+', () => {
-      zoom += 0.25;
-      draw();
-    });
-    minus.setAttribute('aria-label', 'Zoom out');
-    plus.setAttribute('aria-label', 'Zoom in');
+    const frame = document.createElement('iframe');
+    frame.src = url.href;
+    frame.title = block.metadata?.filename || 'PDF Document';
+    frame.style.cssText = 'width:100%;height:55vh;border:0;display:block';
+    body.append(frame);
     const link = document.createElement('a');
     link.href = url.href;
     link.target = '_blank';
@@ -449,57 +447,7 @@ export const pdfPlugin = plugin(
     link.className = 'download';
     link.textContent = 'Open PDF';
     bar.append(link);
-    async function draw() {
-      const id = ++revision;
-      render?.cancel();
-      prev.disabled = page === 1;
-      next.disabled = page === pdf.numPages;
-      minus.disabled = zoom <= 0.5;
-      plus.disabled = zoom >= 3;
-      status.textContent =
-        'Page ' +
-        page +
-        ' of ' +
-        pdf.numPages +
-        ' · ' +
-        Math.round(zoom * 100) +
-        '%';
-      try {
-        const p = await pdf.getPage(page);
-        if (signal.aborted || revision !== id) return;
-        const width = Math.min(3000, Math.max(1, body.clientWidth) * zoom);
-        const viewport = p.getViewport({
-          scale: width / p.getViewport({ scale: 1 }).width,
-        });
-        const ratio = Math.min(
-          devicePixelRatio,
-          2,
-          Math.sqrt(10000000 / (width * viewport.height)),
-        );
-        canvas.width = width * ratio;
-        canvas.height = viewport.height * ratio;
-        canvas.style.width = width + 'px';
-        canvas.style.height = viewport.height + 'px';
-        render = p.render({
-          canvasContext: canvas.getContext('2d'),
-          viewport,
-          transform: [ratio, 0, 0, ratio, 0, 0],
-        });
-        await render.promise;
-      } catch (err) {
-        if (id === revision) error(err);
-      }
-    }
-    let last = body.clientWidth;
-    const observer = new ResizeObserver(() => {
-      if (body.clientWidth !== last) {
-        last = body.clientWidth;
-        draw();
-      }
-    });
-    observer.observe(body);
-    dispose(() => observer.disconnect());
-    await draw();
+    status.hidden = true;
   },
 );
 export function richPlugins() {

@@ -139,6 +139,11 @@ Extend `ApiAdapter` (`src/adapters/ApiAdapter.js`) for full backend persistence:
 - **Right-side Artifact & File Preview**: Uploaded files list in the right panel with jump-to-chat. Clicking any file opens a Claude-style right-side pane supporting inline editing for text/code/Markdown/SVG, spreadsheet-style cell editing for `.csv`/`.tsv`, and previews for images, PDFs, audio/video, and `.docx`/`.xlsx`/`.pptx`.
 - **Chat UX**: Expandable composer, voice dictation (`SpeechRecognition`), thinking indicator with **Stop** button, per-message **Copy / Regenerate / Edit / Thumbs** actions, code-block **Copy**, floating **Scroll to bottom**, chat navigation rail, and automatic **lazy loading** (latest 20 messages first, loading older messages on scroll).
 
+### Licensing & Third-Party Notices
+- This package is **100% MIT licensed**.
+- Bundled vendor plugins (`Tabulator` and `CodeMirror 6`, plus our built-in MIT Markdown/Chart/PDF/Highlight implementations) are all **MIT** licensed. See [plugins/vendor/LICENSES.txt](plugins/vendor/LICENSES.txt).
+- To use external non-MIT libraries (such as ECharts, PDF.js, Highlight.js, or Chart.js), pass them as plugins via `{ engine }` or `{ render }` (see [API_INTEGRATION_GUIDE.md](../API_INTEGRATION_GUIDE.md)).
+
 ## Browser distribution and callbacks
 
 # Universal Chat
