@@ -13,6 +13,19 @@ The Chat UI communicates with your backend through a single `POST` endpoint (for
 ### Authentication
 Pass any required credentials (such as `Authorization: Bearer <token>`) via the widget's `headers` configuration. Your server should validate permissions on every request.
 
+### Connecting to an Existing External API (Custom Request/Response Format)
+If the external system expects a different JSON body (e.g. `{ "prompt": "..." }` or OpenAI `{ "model": "...", "messages": [...] }`), pass `formatRequest` and (optionally) `parseResponse` in `api`:
+
+```js
+api: {
+  baseUrl: 'https://api.example.com/v1/chat',
+  headers: { Authorization: 'Bearer YOUR_API_KEY' },
+  formatRequest: ({ text }) => ({ prompt: text }),
+  // Optional: RestAdapter already auto-reads text, blocks, message, answer, response, output, content, OpenAI choices, and Gemini candidates
+  parseResponse: (raw) => ({ text: raw.result }),
+}
+```
+
 ### Status Codes
 
 | Code | Meaning | Response Body |
@@ -360,25 +373,24 @@ const myExtension = {
 
 ### Install
 ```bash
-# From the local release tarball (or published npm package)
-npm install ./releases/universal-content-ui-1.0.0.tgz
-
-# Optional: only needed if you want mixed-text/code auto-detection on user input
-npm install ./releases/universal-content-core-1.0.0.tgz
+npm install @vinayyadav04091999/universal-content-ui
 ```
+*(Automatically installs `@vinayyadav04091999/universal-content-core` as well.)*
 
 ### Mount in JavaScript / Vite / React / Vue
 ```js
-import { UniversalChatUI } from 'universal-content-ui';
-import { richPlugins } from 'universal-content-ui/rich';
-import { highlightPlugin } from 'universal-content-ui/highlight';
+import { UniversalChatUI } from '@vinayyadav04091999/universal-content-ui';
+import * as coreSdk from '@vinayyadav04091999/universal-content-core';
+import { richPlugins } from '@vinayyadav04091999/universal-content-ui/rich';
+import { highlightPlugin } from '@vinayyadav04091999/universal-content-ui/highlight';
 // Optional if your bundler needs CSS imported explicitly:
-import 'universal-content-ui/styles';
+import '@vinayyadav04091999/universal-content-ui/styles';
 
 const chat = new UniversalChatUI({
   container: '#app',
+  coreSdk,
   theme: { mode: 'light', primaryColor: '#17675d' },
-  plugins: [...richPlugins(), highlightPlugin()],
+  plugins: [...richPlugins(), highlightPlugin({ createDetector: coreSdk.createHighlightJsDetector })],
   api: {
     baseUrl: 'https://your-domain.com/api/chat',
     headers: { Authorization: 'Bearer <token>' },
@@ -392,7 +404,7 @@ await chat.mount();
 
 ### Or Use the `<universal-chat>` Web Component
 ```js
-import 'universal-content-ui/browser';
+import '@vinayyadav04091999/universal-content-ui/browser';
 ```
 ```html
 <universal-chat height="600px" theme="light" api-url="https://your-domain.com/api/chat"></universal-chat>

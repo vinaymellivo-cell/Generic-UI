@@ -23,8 +23,12 @@ main{overflow:auto}small{display:block;color:#59636c;padding:8px 14px}
 :host-context(.uc-shell[data-theme='dark']) button:hover,:host-context(.uc-shell[data-theme='dark']) a.download:hover{background:#353639}
 :host-context(.uc-shell[data-theme='dark']) button.save{background:#eaeaea;color:#161616}
 :host-context(.uc-shell[data-theme='dark']) .markdown pre,:host-context(.uc-shell[data-theme='dark']) .markdown code{background:#2b2c2f;color:#eee}
-:host-context(.uc-shell[data-theme='dark']) .cm-editor,:host-context(.uc-shell[data-theme='dark']) .cm-gutters{background:#1e1f22;color:#eee}
-:host-context(.uc-shell[data-theme='dark']) .cm-activeLine,:host-context(.uc-shell[data-theme='dark']) .cm-activeLineGutter{background:#2b2c2f}
+:host-context(.uc-shell[data-theme='dark']) .cm-editor,:host-context(.uc-shell[data-theme='dark']) .cm-gutters{background:#1e1f22;color:#e6edf3;border-color:#353639}
+:host-context(.uc-shell[data-theme='dark']) .cm-content{caret-color:#fff}
+:host-context(.uc-shell[data-theme='dark']) .cm-cursor{border-left-color:#fff}
+:host-context(.uc-shell[data-theme='dark']) .cm-activeLine,:host-context(.uc-shell[data-theme='dark']) .cm-activeLineGutter{background:#2b2d31}
+:host-context(.uc-shell[data-theme='dark']) .cm-selectionBackground{background:#264f78 !important}
+:host-context(.uc-shell[data-theme='dark']) .cm-line span{filter:brightness(1.75) saturate(1.25)}
 :host-context(.uc-shell[data-theme='dark']) .tabulator,:host-context(.uc-shell[data-theme='dark']) .tabulator-header,:host-context(.uc-shell[data-theme='dark']) .tabulator-col,:host-context(.uc-shell[data-theme='dark']) .tabulator-row{background:#171819;color:#eee;border-color:#494949}
 `;
 function plugin(type, load, mount) {

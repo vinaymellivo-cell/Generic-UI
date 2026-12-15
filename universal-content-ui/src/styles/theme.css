@@ -1295,8 +1295,44 @@
 }
 .uc-shell[data-theme='dark'] .preview-cm .cm-editor,
 .uc-shell[data-theme='dark'] .preview-cm .cm-gutters {
-  background: #202123;
-  color: #eee;
+  background: #1e1f22;
+  color: #e6edf3;
+  border-color: #353639;
+}
+.uc-shell[data-theme='dark'] .preview-cm .cm-content {
+  caret-color: #fff;
+}
+.uc-shell[data-theme='dark'] .preview-cm .cm-cursor {
+  border-left-color: #fff;
+}
+.uc-shell[data-theme='dark'] .preview-cm .cm-activeLine,
+.uc-shell[data-theme='dark'] .preview-cm .cm-activeLineGutter {
+  background: #2b2d31 !important;
+}
+.uc-shell[data-theme='dark'] .preview-cm .cm-selectionBackground {
+  background: #264f78 !important;
+}
+.uc-shell[data-theme='dark'] .preview-cm .cm-line span {
+  filter: brightness(1.75) saturate(1.25);
+}
+.uc-shell[data-theme='dark'] .hljs-keyword,
+.uc-shell[data-theme='dark'] .hljs-literal {
+  color: #ff7b72;
+}
+.uc-shell[data-theme='dark'] .hljs-string,
+.uc-shell[data-theme='dark'] .hljs-attr {
+  color: #a5d6ff;
+}
+.uc-shell[data-theme='dark'] .hljs-number,
+.uc-shell[data-theme='dark'] .hljs-built_in {
+  color: #79c0ff;
+}
+.uc-shell[data-theme='dark'] .hljs-title,
+.uc-shell[data-theme='dark'] .hljs-type {
+  color: #d2a8ff;
+}
+.uc-shell[data-theme='dark'] .hljs-comment {
+  color: #8b949e;
 }
 .uc-shell[data-theme='dark'] .preview-download:hover,
 .uc-shell[data-theme='dark'] .load-older button:hover {

@@ -8,8 +8,26 @@ function uid() {
   );
 }
 
+function extractReply(reply) {
+  if (typeof reply === 'string') return { text: reply };
+  if (!reply || typeof reply !== 'object') return reply;
+  if (Array.isArray(reply.blocks) || typeof reply.text === 'string')
+    return reply;
+  const candidate =
+    reply.choices?.[0]?.message?.content ??
+    reply.candidates?.[0]?.content?.parts?.[0]?.text ??
+    reply.message ??
+    reply.answer ??
+    reply.response ??
+    reply.output ??
+    reply.content;
+  if (typeof candidate === 'string') return { text: candidate };
+  if (candidate && Array.isArray(candidate.blocks)) return candidate;
+  return reply;
+}
+
 function normalize(reply) {
-  if (typeof reply === 'string') reply = { text: reply };
+  reply = extractReply(reply);
   if (
     !reply ||
     (!Array.isArray(reply.blocks) && typeof reply.text !== 'string')
@@ -135,9 +153,16 @@ export class CallbackAdapter extends ApiAdapter {
 }
 
 export class RestAdapter extends CallbackAdapter {
-  constructor({ baseUrl, headers = {}, user }) {
+  constructor({
+    baseUrl,
+    headers = {},
+    user,
+    formatRequest,
+    parseResponse,
+  }) {
     if (!baseUrl) throw Error('Provide a chat endpoint URL');
-    async function post(body) {
+    async function post(payload) {
+      const body = formatRequest ? formatRequest(payload) : payload;
       const res = await fetch(baseUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json', ...headers },
@@ -145,14 +170,24 @@ export class RestAdapter extends CallbackAdapter {
       });
       if (!res.ok) throw Error('Chat request failed (HTTP ' + res.status + ')');
       if (res.status === 204) return null;
-      return res.headers.get('content-type')?.includes('json')
-        ? res.json()
-        : res.text();
+      const raw = res.headers.get('content-type')?.includes('json')
+        ? await res.json()
+        : await res.text();
+      return parseResponse ? parseResponse(raw, payload) : raw;
     }
     super({
       user,
-      onSendMessage: (message, { chatId }) =>
-        post({ type: 'message', chatId, message }),
+      onSendMessage: (message, { chatId }) => {
+        const text = message.blocks
+          .filter((b) => typeof b.payload?.data === 'string' && !b.metadata?.filename)
+          .map((b) => b.payload.data)
+          .join('\n');
+        return post(
+          formatRequest
+            ? { type: 'message', chatId, message, text }
+            : { type: 'message', chatId, message },
+        );
+      },
       onAction: (action, { chatId }) =>
         post({ type: 'action', chatId, action }),
     });
